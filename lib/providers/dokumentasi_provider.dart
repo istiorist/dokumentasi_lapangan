@@ -4,9 +4,6 @@ import '../models/foto_dokumentasi.dart';
 import '../services/kamera_service.dart';
 
 /// State galeri foto dokumentasi.
-///
-/// Menyimpan daftar [FotoDokumentasi] dan memberi tahu UI melalui
-/// [notifyListeners] setiap ada foto ditambah, diubah, atau dihapus.
 class DokumentasiProvider extends ChangeNotifier {
   DokumentasiProvider({KameraService? kameraService})
     : _kameraService = kameraService ?? KameraService();
@@ -19,12 +16,10 @@ class DokumentasiProvider extends ChangeNotifier {
   bool get sedangMemuat => _sedangMemuat;
   bool get kosong => _daftarFoto.isEmpty;
 
-  /// Mengambil foto dari kamera lalu menambahkannya ke galeri.
   Future<bool> tambahDariKamera() async {
     return _tambahFoto(_kameraService.ambilDariKamera);
   }
 
-  /// Memilih foto dari galeri lalu menambahkannya ke galeri.
   Future<bool> tambahDariGaleri() async {
     return _tambahFoto(_kameraService.pilihDariGaleri);
   }
@@ -35,7 +30,7 @@ class DokumentasiProvider extends ChangeNotifier {
     try {
       final pathFoto = await ambilFoto();
       if (pathFoto == null) return false; // pengguna membatalkan
-      _daftarFoto.insert(0, FotoDokumentasi.dariPath(pathFoto));
+      tambahFoto(FotoDokumentasi.dariPath(pathFoto));
       return true;
     } finally {
       _sedangMemuat = false;
@@ -43,19 +38,22 @@ class DokumentasiProvider extends ChangeNotifier {
     }
   }
 
-  /// Menghapus foto dengan [id] tertentu dari galeri.
+  /// Menambahkan foto ke urutan paling atas.
+  void tambahFoto(FotoDokumentasi foto) {
+    _daftarFoto.insert(0, foto);
+    notifyListeners();
+  }
+
   void hapusFoto(String id) {
     _daftarFoto.removeWhere((foto) => foto.id == id);
     notifyListeners();
   }
 
-  /// Menghapus beberapa foto sekaligus.
   void hapusBanyak(Set<String> ids) {
     _daftarFoto.removeWhere((foto) => ids.contains(foto.id));
     notifyListeners();
   }
 
-  /// Mengganti judul foto dengan [id] tertentu.
   void ubahJudul(String id, String judulBaru) {
     final indeks = _daftarFoto.indexWhere((foto) => foto.id == id);
     if (indeks == -1) return;

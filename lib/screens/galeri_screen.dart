@@ -9,6 +9,7 @@ import '../widgets/dialog_ubah_judul.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/foto_card.dart';
 import 'detail_foto_screen.dart';
+import 'kamera_preview_screen.dart';
 
 /// Layar utama: galeri foto dokumentasi lapangan.
 class GaleriScreen extends StatefulWidget {
@@ -259,6 +260,18 @@ class _GaleriScreenState extends State<GaleriScreen> {
               onTap: () {
                 Navigator.of(sheetContext).pop();
                 _tambahFoto(dariKamera: true);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.videocam),
+              title: const Text('Pratinjau Kamera Langsung'),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const KameraPreviewScreen(),
+                  ),
+                );
               },
             ),
             ListTile(

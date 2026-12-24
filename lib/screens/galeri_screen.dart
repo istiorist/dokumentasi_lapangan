@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/foto_dokumentasi.dart';
 import '../providers/dokumentasi_provider.dart';
 import '../utils/izin_perangkat.dart';
+import '../utils/urut_foto.dart';
 import '../widgets/dialog_ubah_judul.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/foto_card.dart';
@@ -19,8 +20,16 @@ class GaleriScreen extends StatefulWidget {
 
 class _GaleriScreenState extends State<GaleriScreen> {
   final Set<String> _terpilih = {};
+  final TextEditingController _pencarian = TextEditingController();
+  Urutan _urutan = Urutan.terbaru;
 
   bool get _modeSeleksi => _terpilih.isNotEmpty;
+
+  @override
+  void dispose() {
+    _pencarian.dispose();
+    super.dispose();
+  }
 
   void _alihPilihan(String id) {
     setState(() {
@@ -41,20 +50,7 @@ class _GaleriScreenState extends State<GaleriScreen> {
       },
       child: Scaffold(
         appBar: _modeSeleksi ? _appBarSeleksi(provider) : _appBarBiasa(),
-        body: provider.kosong
-            ? const EmptyState()
-            : GridView.builder(
-                padding: const EdgeInsets.all(16),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
-                  childAspectRatio: 0.85,
-                ),
-                itemCount: provider.daftarFoto.length,
-                itemBuilder: (context, indeks) =>
-                    _itemGaleri(provider, provider.daftarFoto[indeks]),
-              ),
+        body: provider.kosong ? const EmptyState() : _isiGaleri(provider),
         floatingActionButton: _modeSeleksi
             ? null
             : FloatingActionButton(
@@ -70,11 +66,71 @@ class _GaleriScreenState extends State<GaleriScreen> {
     );
   }
 
+  Widget _isiGaleri(DokumentasiProvider provider) {
+    final daftar = saringDanUrutkan(
+      provider.daftarFoto,
+      _pencarian.text,
+      _urutan,
+    );
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: TextField(
+            controller: _pencarian,
+            onChanged: (_) => setState(_terpilih.clear),
+            decoration: InputDecoration(
+              hintText: 'Cari judul foto',
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: _pencarian.text.isEmpty
+                  ? null
+                  : IconButton(
+                      icon: const Icon(Icons.clear),
+                      onPressed: () => setState(_pencarian.clear),
+                    ),
+              border: const OutlineInputBorder(),
+              isDense: true,
+            ),
+          ),
+        ),
+        Expanded(
+          child: daftar.isEmpty
+              ? const Center(child: Text('Foto tidak ditemukan'))
+              : GridView.builder(
+                  padding: const EdgeInsets.all(16),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                    childAspectRatio: 0.85,
+                  ),
+                  itemCount: daftar.length,
+                  itemBuilder: (context, indeks) =>
+                      _itemGaleri(provider, daftar[indeks]),
+                ),
+        ),
+      ],
+    );
+  }
+
   AppBar _appBarBiasa() {
     return AppBar(
       title: const Text('Dokumentasi Lapangan'),
       backgroundColor: Colors.deepPurple,
       foregroundColor: Colors.white,
+      actions: [
+        PopupMenuButton<Urutan>(
+          icon: const Icon(Icons.sort),
+          tooltip: 'Urutkan',
+          initialValue: _urutan,
+          onSelected: (pilihan) => setState(() => _urutan = pilihan),
+          itemBuilder: (_) => [
+            for (final u in Urutan.values)
+              PopupMenuItem(value: u, child: Text(u.label)),
+          ],
+        ),
+      ],
     );
   }
 

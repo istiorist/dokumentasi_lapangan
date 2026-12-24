@@ -1,8 +1,10 @@
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/foto_dokumentasi.dart';
 import '../providers/dokumentasi_provider.dart';
 import '../utils/izin_perangkat.dart';
+import '../widgets/dialog_ubah_judul.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/foto_card.dart';
 import 'detail_foto_screen.dart';
@@ -10,9 +12,11 @@ import 'detail_foto_screen.dart';
 /// Layar utama: galeri foto dokumentasi lapangan.
 class GaleriScreen extends StatelessWidget {
   const GaleriScreen({super.key});
+
   @override
   Widget build(BuildContext context) {
     final sedangMemuat = context.watch<DokumentasiProvider>().sedangMemuat;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Dokumentasi Lapangan'),
@@ -109,6 +113,20 @@ class GaleriScreen extends StatelessWidget {
     return hasil ?? false;
   }
 
+  Future<void> _ubahJudul(
+    BuildContext context,
+    DokumentasiProvider provider,
+    FotoDokumentasi foto,
+  ) async {
+    final judulBaru = await showDialog<String>(
+      context: context,
+      builder: (_) => DialogUbahJudul(judulAwal: foto.judul),
+    );
+    if (judulBaru != null) {
+      provider.ubahJudul(foto.id, judulBaru);
+    }
+  }
+
   void _tampilkanOpsi(
     BuildContext context,
     DokumentasiProvider provider,
@@ -126,6 +144,14 @@ class GaleriScreen extends StatelessWidget {
               onTap: () {
                 Navigator.of(sheetContext).pop();
                 _bukaDetail(context, foto);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.edit),
+              title: const Text('Ubah Judul'),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                _ubahJudul(context, provider, foto);
               },
             ),
             ListTile(
@@ -178,6 +204,7 @@ class GaleriScreen extends StatelessWidget {
   }) async {
     final status = dariKamera ? await mintaIzinKamera() : StatusIzin.diizinkan;
     if (!context.mounted) return;
+
     if (status == StatusIzin.ditolak) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -186,10 +213,12 @@ class GaleriScreen extends StatelessWidget {
       );
       return;
     }
+
     if (status == StatusIzin.ditolakPermanen) {
       await _tampilkanDialogPengaturan(context);
       return;
     }
+
     final provider = context.read<DokumentasiProvider>();
     if (dariKamera) {
       await provider.tambahDariKamera();

@@ -11,8 +11,10 @@ class DetailFotoScreen extends StatefulWidget {
     required this.foto,
     required this.pathFoto,
   });
+
   final FotoDokumentasi foto;
   final String pathFoto;
+
   @override
   State<DetailFotoScreen> createState() => _DetailFotoScreenState();
 }
@@ -20,6 +22,8 @@ class DetailFotoScreen extends StatefulWidget {
 class _DetailFotoScreenState extends State<DetailFotoScreen> {
   final TransformationController _controller = TransformationController();
   bool _sudahDiperbesar = false;
+  bool _tampilkanOverlay = true;
+
   @override
   void dispose() {
     _controller.dispose();
@@ -30,9 +34,13 @@ class _DetailFotoScreenState extends State<DetailFotoScreen> {
     setState(() {
       _sudahDiperbesar = !_sudahDiperbesar;
       _controller.value = _sudahDiperbesar
-          ? Matrix4.identity().scaled(2.5)
+          ? Matrix4.diagonal3Values(2.5, 2.5, 1)
           : Matrix4.identity();
     });
+  }
+
+  void _alihOverlay() {
+    setState(() => _tampilkanOverlay = !_tampilkanOverlay);
   }
 
   String _formatWaktu(DateTime waktu) {
@@ -44,53 +52,94 @@ class _DetailFotoScreenState extends State<DetailFotoScreen> {
   @override
   Widget build(BuildContext context) {
     final foto = widget.foto;
-    final pathFoto = widget.pathFoto;
+
     return Scaffold(
       appBar: AppBar(
         title: Text(foto.judul),
         backgroundColor: Colors.deepPurple,
         foregroundColor: Colors.white,
+        actions: [
+          IconButton(
+            icon: Icon(
+              _tampilkanOverlay ? Icons.visibility_off : Icons.visibility,
+            ),
+            tooltip: _tampilkanOverlay
+                ? 'Sembunyikan keterangan'
+                : 'Tampilkan keterangan',
+            onPressed: _alihOverlay,
+          ),
+        ],
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
-            child: GestureDetector(
-              onDoubleTap: _alihZoom,
-              child: InteractiveViewer(
-                transformationController: _controller,
-                minScale: 1,
-                maxScale: 4,
-                child: Image.file(
-                  File(pathFoto),
-                  fit: BoxFit.contain,
-                  errorBuilder: (context, error, stackTrace) {
-                    return const Center(
-                      child: Icon(Icons.broken_image, size: 64),
-                    );
-                  },
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: GestureDetector(
+                    onDoubleTap: _alihZoom,
+                    child: InteractiveViewer(
+                      transformationController: _controller,
+                      minScale: 1,
+                      maxScale: 4,
+                      child: Image.file(
+                        File(widget.pathFoto),
+                        fit: BoxFit.contain,
+                        errorBuilder: (context, error, stackTrace) {
+                          return const Center(
+                            child: Icon(Icons.broken_image, size: 64),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
                 ),
+                if (_tampilkanOverlay)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: IgnorePointer(child: _overlay(foto)),
+                  ),
+              ],
+            ),
+          ),
+          const SafeArea(
+            top: false,
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: Text(
+                'Cubit (pinch) atau ketuk dua kali untuk memperbesar foto.',
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  foto.judul,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 4),
-                Text('Diambil pada ${_formatWaktu(foto.waktuAmbil)}'),
-                const SizedBox(height: 4),
-                const Text(
-                  'Cubit (pinch) atau ketuk dua kali untuk '
-                  'memperbesar foto.',
-                ),
-              ],
+        ],
+      ),
+    );
+  }
+
+  /// Latar semi-transparan agar teks terbaca di foto terang maupun gelap.
+  Widget _overlay(FotoDokumentasi foto) {
+    return Container(
+      color: Colors.black54,
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            foto.judul,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
             ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Diambil pada ${_formatWaktu(foto.waktuAmbil)}',
+            style: const TextStyle(color: Colors.white),
           ),
         ],
       ),

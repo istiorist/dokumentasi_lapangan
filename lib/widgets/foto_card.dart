@@ -11,10 +11,14 @@ class FotoCard extends StatelessWidget {
     required this.foto,
     required this.onTap,
     this.onLongPress,
+    this.terpilih = false,
   });
+
   final FotoDokumentasi foto;
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
+  final bool terpilih;
+
   @override
   Widget build(BuildContext context) {
     return Card(
@@ -26,14 +30,28 @@ class FotoCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
-              child: Image.file(
-                File(foto.pathFoto),
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return const Center(
-                    child: Icon(Icons.broken_image, size: 40),
-                  );
-                },
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image.file(
+                    File(foto.pathFoto),
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) {
+                      return const Center(
+                        child: Icon(Icons.broken_image, size: 40),
+                      );
+                    },
+                  ),
+                  if (terpilih)
+                    const ColoredBox(
+                      color: Colors.black38,
+                      child: Icon(
+                        Icons.check_circle,
+                        color: Colors.white,
+                        size: 48,
+                      ),
+                    ),
+                ],
               ),
             ),
             Padding(
